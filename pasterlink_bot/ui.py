@@ -50,6 +50,9 @@ class Draft:
     title: str | None = None
     password: str | None = field(default=None, repr=False)
     as_button: bool = False
+    # Set when a Create attempt failed in a way that may have created the paste anyway.
+    ambiguous_since: float | None = None
+    window_warning_shown: bool = False
 
     @property
     def body(self) -> str:
@@ -199,6 +202,19 @@ def draft_screen(draft: Draft, note: str | None = None) -> Screen:
         [Btn("✅ Create", callback_data=DRAFT_CREATE), Btn("✖️ Cancel", callback_data=CANCEL)],
     ]
     return "\n".join(lines), Markup(rows)
+
+
+IDEMPOTENCY_WINDOW_NOTE = (
+    "⏱ PasterLink may have created this paste anyway. Press ✅ Create again <b>within 60 seconds</b>: "
+    "if it was created, you get that same paste instead of a copy. After 60 seconds a retry can create a "
+    "duplicate, so check 📋 My Pastes first. Changes you make to the draft now are ignored if the "
+    "first attempt did create the paste."
+)
+
+WINDOW_PASSED_NOTE = (
+    "⚠️ More than a minute has passed since the attempt that may have created this paste, so a retry "
+    "could create a duplicate. Check 📋 My Pastes first. If the paste isn't there, press ✅ Create again."
+)
 
 
 def input_prompt(what: str) -> Screen:

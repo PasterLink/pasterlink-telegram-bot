@@ -43,7 +43,9 @@ MAX_RETRY_WAIT_SECONDS = 3.0
 # Paste creation is never repeated after an ambiguous failure (timeout, dropped
 # connection, 5xx): the SDK retries a POST only after a 429 or a connection that was
 # never opened. The bot adds no retry loop of its own; the user presses Create again,
-# with the same idempotency key. See tests/test_create_retries.py.
+# with the same idempotency key, which PasterLink honours for 60 seconds (successful
+# results only, no locking). See "Retrying a failed create" in the README and
+# tests/test_create_retries.py.
 
 __all__ = ["Api", "PasteFields", "user_message", "Paste", "PastePage", "Profile"]
 

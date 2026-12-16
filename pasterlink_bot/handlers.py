@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import secrets
+import time
 import uuid
 from html import escape
 from collections.abc import Awaitable, Callable
@@ -28,7 +29,15 @@ from telegram.ext import (
     filters,
 )
 
-from pasterlink import AuthenticationError, NotFoundError, PasterLinkError, ValidationError
+from pasterlink import (
+    APIConnectionError,
+    APITimeoutError,
+    AuthenticationError,
+    NotFoundError,
+    PasterLinkError,
+    ServerError,
+    ValidationError,
+)
 
 from . import ui
 from .api import PasteFields, user_message, validation_messages
@@ -51,6 +60,13 @@ AWAIT = "awaiting"
 DRAFT = "draft"
 CONFIRM = "confirm"
 REFS = "slug_refs"
+
+# PasterLink replays the result of a create for 60 seconds when the same Idempotency-Key
+# is sent again. The bot stops relying on it a little earlier, to allow for latency.
+IDEMPOTENCY_SAFE_SECONDS = 50
+# Failures after which the paste may exist even though no answer arrived.
+AMBIGUOUS_CREATE_ERRORS = (APITimeoutError, APIConnectionError, ServerError)
+_clock = time.monotonic
 
 # Longest slug placed directly in callback data; longer ones use a short in-memory ref.
 MAX_INLINE_SLUG = 40
@@ -361,15 +377,30 @@ async def _draft_create(update: Update, context: Ctx) -> None:
         raise Expired()
     context.user_data.pop(AWAIT, None)
 
+    if (
+        draft.ambiguous_since is not None
+        and not draft.window_warning_shown
+        and _clock() - draft.ambiguous_since > IDEMPOTENCY_SAFE_SECONDS
+    ):
+        # The idempotency key no longer protects against a duplicate: warn once before sending.
+        draft.window_warning_shown = True
+        context.user_data[DRAFT] = draft
+        await show(update, ui.draft_screen(draft, note=ui.WINDOW_PASSED_NOTE))
+        return
+
     fields = PasteFields(body=draft.body, title=draft.title, password=draft.password, as_button=draft.as_button)
     user_id = update.effective_user.id
     try:
         paste = await service(context).create_paste(user_id, fields, draft.idempotency_key)
     except (PasterLinkError, ServiceError) as exc:
-        # Keep the draft (and its idempotency key) so "Create" can safely be retried:
-        # within 60 seconds PasterLink returns the original paste instead of a duplicate.
+        # Never retried automatically. The draft keeps its idempotency key, so a manual retry
+        # within PasterLink's 60-second window returns the original paste instead of a copy.
         context.user_data[DRAFT] = draft
         text, _ = error_screen(exc)
+        if isinstance(exc, AMBIGUOUS_CREATE_ERRORS):
+            if draft.ambiguous_since is None:
+                draft.ambiguous_since = _clock()
+            text += "\n\n" + ui.IDEMPOTENCY_WINDOW_NOTE
         await show(update, ui.draft_screen(draft, note=text))
         return
 

@@ -92,7 +92,23 @@ def test_readme_is_honest_about_scope():
     assert "https://pasterlink.com/support" in (ROOT / "SECURITY.md").read_text()
 
 
+def test_readme_documents_the_idempotency_window_and_its_limits():
+    readme = (ROOT / "README.md").read_text()
+    section = readme[readme.index("### Retrying a failed create"):readme.index("## Backups and key loss")]
+    for phrase in ("60\nseconds", "After 60 seconds the protection ends", "Edits after a failure may be ignored",
+                   "Only successful results are remembered", "The key lives only in the draft",
+                   "The key doesn't lock"):
+        assert phrase in section, phrase
+
+
 def test_versions_agree():
     from pasterlink_bot import __version__
 
     assert f'version = "{__version__}"' in (ROOT / "pyproject.toml").read_text()
+
+
+def test_docker_updates_are_limited_to_digest_and_patch():
+    config = (ROOT / ".github" / "dependabot.yml").read_text()
+    docker = config[config.index("package-ecosystem: docker"):]
+    assert "dependency-name: python" in docker
+    assert '"version-update:semver-major", "version-update:semver-minor"' in docker

@@ -172,13 +172,12 @@ The bot logs a warning at every start in public mode.
   `Authorization` header, only over HTTPS, and never follows redirects.
 - **Confirmations.** Deletes need a confirmation button that works once, only
   for that paste, and expires on restart.
-- **No duplicate pastes.** If creating a paste fails in a way that leaves it
-  unclear whether it was created (a timeout, a dropped connection or a server
-  error), the bot does **not** retry on its own. It keeps your draft and lets
-  you press Create again. That retry reuses the same idempotency key, so
-  PasterLink returns the original paste if it was created. Only a rate-limit
-  response, which PasterLink sends before doing anything, is retried
-  automatically. Duplicate button presses are ignored.
+- **No automatic create retries.** If creating a paste fails in a way that
+  leaves it unclear whether it was created (a timeout, a dropped connection or a
+  server error), the bot does **not** retry on its own. It keeps your draft and
+  lets you decide. See [Retrying a failed create](#retrying-a-failed-create).
+  Only a rate-limit response, which PasterLink sends before doing anything, is
+  retried automatically. Duplicate button presses are ignored.
 - **Private chats only.** The bot ignores group chats.
 - **Disconnect** deletes the stored key. It does not revoke the key on
   PasterLink: revoke it in Creator Dashboard → API Keys.
@@ -187,6 +186,35 @@ The Docker image runs as an unprivileged user (uid 10001). The entrypoint starts
 as root only to fix the ownership of the `/data` volume. The example
 `docker-compose.yml` also uses a read-only root filesystem and drops all other
 capabilities.
+
+### Retrying a failed create
+
+Every draft gets its own idempotency key, sent with each Create attempt for that
+draft. PasterLink remembers the result of a successful create for **60
+seconds**. If the same key arrives again within that time, it returns the paste
+it already created instead of making a new one.
+
+So after an unclear failure, pressing ✅ Create again within 60 seconds is safe:
+you get either the paste that was already created, or a new one if the first
+attempt never got through. The bot tells you this in the chat. Know the limits:
+
+- **After 60 seconds the protection ends.** A retry can then create a
+  duplicate. The bot counts from the failed attempt, stops relying on the window
+  after 50 seconds to allow for network delay, and warns you once before
+  sending. Check 📋 My Pastes, and press Create again only if the paste isn't
+  there.
+- **Edits after a failure may be ignored.** If the first attempt did create the
+  paste, a retry returns that paste as it was first sent, without your later
+  changes to the title, password, settings or content. Edit the paste afterwards
+  instead.
+- **Only successful results are remembered.** If the first attempt really
+  failed on PasterLink's side, the retry simply creates the paste once.
+- **The key lives only in the draft.** Cancelling the draft, starting a new
+  one, or restarting the bot discards it. Sending the same text again later is a
+  new paste with a new key, so check 📋 My Pastes first.
+- **The key doesn't lock.** Two requests with the same key at the same moment
+  could both create a paste. The bot prevents this by handling one action per
+  user at a time and ignoring repeated presses.
 
 ## Backups and key loss
 

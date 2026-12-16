@@ -138,3 +138,67 @@ async def test_rate_limit_is_the_only_automatic_retry(user, sleeps):
 def test_client_allows_at_most_one_retry():
     client = api_module.Api("https://pasterlink.com/api/v1")._default_client(KEY)
     assert client.max_retries == 1
+
+
+async def test_failure_message_explains_the_60_second_window(user):
+    FlakyApi.mode = "503"
+    await press_create(user)
+    assert "within 60 seconds" in user.last_text and "My Pastes" in user.last_text
+
+
+async def test_non_ambiguous_failures_do_not_mention_the_window(storage, mock_url, reset, sleeps):
+    # A 422 means nothing was created: there is nothing to deduplicate.
+    storage.save_connection(USER_A, "test-creator-key", 1, "Test Creator", True)
+    svc = BotService(storage, RecordingApi(mock_url, sleeps), allowed_user_ids=frozenset({USER_A}))
+    u = TelegramUser(USER_A, {"service": svc})
+    await u.press(ui.CREATE)
+    await u.send("content")
+    u.user_data["draft"].parts = ["   "]
+    await u.press(ui.DRAFT_CREATE)
+    assert "did not accept" in u.last_text and "60 seconds" not in u.last_text
+
+
+async def test_retry_after_the_window_warns_once_before_sending(user, monkeypatch):
+    from pasterlink_bot import handlers
+
+    now = [1000.0]
+    monkeypatch.setattr(handlers, "_clock", lambda: now[0])
+    FlakyApi.mode = "503"
+    await press_create(user)
+    assert len(FlakyApi.requests) == 1
+
+    now[0] += handlers.IDEMPOTENCY_SAFE_SECONDS + 1
+    await user.press(ui.DRAFT_CREATE)
+    assert len(FlakyApi.requests) == 1, "nothing is sent with the warning"
+    assert "More than a minute has passed" in user.last_text and "My Pastes" in user.last_text
+
+    await user.press(ui.DRAFT_CREATE)  # the user checked and chose to go ahead
+    assert len(FlakyApi.requests) == 2
+    assert FlakyApi.requests[0]["idempotency_key"] == FlakyApi.requests[1]["idempotency_key"]
+
+
+async def test_retry_within_the_window_is_sent_without_a_warning(user, monkeypatch):
+    from pasterlink_bot import handlers
+
+    now = [1000.0]
+    monkeypatch.setattr(handlers, "_clock", lambda: now[0])
+    FlakyApi.mode = "hang"
+    await press_create(user)
+    now[0] += handlers.IDEMPOTENCY_SAFE_SECONDS - 1
+    await user.press(ui.DRAFT_CREATE)
+    assert len(FlakyApi.requests) == 2 and "More than a minute" not in user.all_text()
+
+
+
+async def test_window_is_measured_from_the_first_ambiguous_failure(user, monkeypatch):
+    from pasterlink_bot import handlers
+
+    now = [1000.0]
+    monkeypatch.setattr(handlers, "_clock", lambda: now[0])
+    FlakyApi.mode = "503"
+    await press_create(user)
+    now[0] += 30
+    await user.press(ui.DRAFT_CREATE)  # second failure must not restart the clock
+    now[0] += 30
+    await user.press(ui.DRAFT_CREATE)
+    assert len(FlakyApi.requests) == 2 and "More than a minute has passed" in user.last_text
