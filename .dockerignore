@@ -1,0 +1,33 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# VCS / CI
+.git
+.gitignore
+.github
+
+# Local data
+data
+*.sqlite3
+*.sqlite3-*
+*.db
+
+# Development only
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+tests
+requirements-dev.txt
+pyproject.toml
+README.md
+.DS_Store
+docker-compose.yml
+assets
+*.md

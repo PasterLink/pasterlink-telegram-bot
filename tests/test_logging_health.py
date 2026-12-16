@@ -3,6 +3,7 @@ import io
 import logging
 
 import pytest
+from cryptography.fernet import Fernet
 
 from pasterlink_bot import health, ui
 from pasterlink_bot.logging_setup import REDACTED, configure_logging, redact
@@ -10,9 +11,9 @@ from pasterlink_bot.logging_setup import REDACTED, configure_logging, redact
 from .conftest import API_KEY, CREATOR, REGULAR, add_paste, connect
 
 BOT_TOKEN = "123456789:AAH" + "t" * 32
-PASSWORD = "hunter2-very-secret"
+PASSWORD = "pw-" + "q" * 16  # built at runtime: no secret-looking literal in the repository
 BODY = "this is private paste body text"
-FERNET_KEY = "fernet-key-value-xyz-0123456789abcdef="
+FERNET_KEY = Fernet.generate_key().decode()
 
 
 class LogOutput:

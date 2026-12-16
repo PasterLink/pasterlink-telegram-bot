@@ -109,5 +109,6 @@ jobs:
           tar -xzf "$file" gitleaks
       - name: Scan history and working tree
         run: |
-          ./gitleaks git . --redact --no-banner --exit-code 1
-          ./gitleaks dir . --redact --no-banner --exit-code 1
+          # --verbose prints each finding's file, line and rule; --redact hides the matched value.
+          ./gitleaks git . --redact --verbose --no-banner --exit-code 1
+          ./gitleaks dir . --redact --verbose --no-banner --exit-code 1
