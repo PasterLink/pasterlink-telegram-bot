@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements-dev.txt
+      - name: Run tests (flows, API adapter, storage, config, logging, repository checks)
+        run: pytest
+      - name: Type check
+        run: mypy
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build -t pasterlink-telegram-bot:ci .
+      - name: Image contains only the bot and runs it as a non-root user
+        run: |
+          docker run --rm --entrypoint sh pasterlink-telegram-bot:ci -c '
+            set -eu
+            test ! -e /app/tests && test ! -e /app/.env && test ! -e /app/.git
+            python -c "import pasterlink, pasterlink_bot; print(pasterlink.__version__, pasterlink_bot.__version__)"
+            id -u bot | grep -qx 10001'
+      - name: Starts, refuses an empty configuration and exits with code 2
+        run: |
+          set +e
+          docker run --rm pasterlink-telegram-bot:ci > out.txt 2>&1
+          code=$?
+          cat out.txt
+          test "$code" -eq 2
+          grep -q "BOT_TOKEN is required" out.txt
+          grep -q "BOT_ENCRYPTION_KEY is required" out.txt
+          grep -q "ALLOWED_TELEGRAM_USER_IDS is required" out.txt
+      - name: The bot process runs as uid 10001
+        run: |
+          docker run --rm --entrypoint /usr/local/bin/docker-entrypoint.sh pasterlink-telegram-bot:ci id -u > uid.txt
+          test "$(cat uid.txt)" = "10001"
+      - name: Starts hardened (as in docker-compose.yml), opens storage, exits 4 on a rejected token
+        run: |
+          key=$(docker run --rm --entrypoint python pasterlink-telegram-bot:ci \
+            -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+          # A made-up token in the right format: Telegram rejects it, which ends the run.
+          token="123456789:$(printf 'A%.0s' $(seq 35))"
+          docker volume create ci-bot-data
+          set +e
+          docker run --rm --read-only --tmpfs /tmp --security-opt no-new-privileges:true \
+            --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --cap-add FOWNER \
+            -v ci-bot-data:/data -e BOT_TOKEN="$token" -e BOT_ENCRYPTION_KEY="$key" \
+            -e ALLOWED_TELEGRAM_USER_IDS=1 pasterlink-telegram-bot:ci > run.txt 2>&1
+          code=$?
+          set -e
+          cat run.txt
+          test "$code" -eq 4
+          grep -q "storage_ready" run.txt
+          grep -q "access_restricted users=1" run.txt
+          grep -q "telegram_rejected_bot_token" run.txt
+          ! grep -qF "${token#*:}" run.txt
+          ! grep -qF "$key" run.txt
+          docker run --rm -v ci-bot-data:/data --entrypoint stat pasterlink-telegram-bot:ci \
+            -c "%n %u %a" /data /data/bot.sqlite3 | tee perms.txt
+          grep -qx "/data 10001 700" perms.txt
+          grep -qx "/data/bot.sqlite3 10001 600" perms.txt
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks (checksum verified)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " $file\$" | sha256sum -c -
+          tar -xzf "$file" gitleaks
+      - name: Scan history and working tree
+        run: |
+          ./gitleaks git . --redact --no-banner --exit-code 1
+          ./gitleaks dir . --redact --no-banner --exit-code 1

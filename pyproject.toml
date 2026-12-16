@@ -1,0 +1,48 @@
+[project]
+name = "pasterlink-telegram-bot"
+version = "0.1.0"
+description = "Self-hostable Telegram bot for managing PasterLink pastes through the public Creator API."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "PasterLink LLC" }]
+dependencies = [
+    "pasterlink>=0.1.0,<0.2",
+    "python-telegram-bot>=22.0,<23",
+    "cryptography>=44",
+]
+
+[project.urls]
+Homepage = "https://pasterlink.com"
+Source = "https://github.com/PasterLink/pasterlink-telegram-bot"
+"API documentation" = "https://github.com/PasterLink/pasterlink-api"
+
+[project.scripts]
+pasterlink-telegram-bot = "pasterlink_bot.app:main"
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pasterlink_bot"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["pasterlink_bot"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+# Handlers are registered only for private-chat messages and callback queries, where
+# python-telegram-bot's optional fields (message, user, chat, user_data) are always set.
+module = "pasterlink_bot.handlers"
+disable_error_code = ["union-attr", "index"]

@@ -1,0 +1,25 @@
+# Minimal self-hosting setup. Put your settings in .env (see .env.example).
+services:
+  bot:
+    build: .
+    image: pasterlink-telegram-bot:local
+    env_file: .env
+    restart: unless-stopped
+    volumes:
+      - bot-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # Only for the entrypoint: fix the volume's ownership, then drop to the "bot" user.
+      - CHOWN
+      - SETUID
+      - SETGID
+      - FOWNER
+
+volumes:
+  bot-data:

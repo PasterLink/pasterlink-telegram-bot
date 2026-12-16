@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
+  <title>PasterLink</title>
+  <defs>
+    <linearGradient id="g-band" gradientUnits="userSpaceOnUse" x1="313.75" y1="490.25" x2="443.75" y2="617.25"><stop offset="0" stop-color="#6c9eff"/><stop offset="1" stop-color="#5295ff"/></linearGradient>
+    <linearGradient id="g-blue" gradientUnits="userSpaceOnUse" x1="618.4" y1="265.7" x2="364.1" y2="487.6"><stop offset="0" stop-color="#7bcfff"/><stop offset="1" stop-color="#4c95ff"/></linearGradient>
+    <linearGradient id="g-violet" gradientUnits="userSpaceOnUse" x1="305.6" y1="496.7" x2="294.2" y2="459.8"><stop offset="0" stop-color="#8f78ed"/><stop offset="1" stop-color="#997ff0"/></linearGradient>
+    <linearGradient id="g-tint" gradientUnits="userSpaceOnUse" x1="387.3" y1="432.9" x2="325.4" y2="463.4"><stop offset="0" stop-color="#3a5ff6"/><stop offset="1" stop-color="#3755f0"/></linearGradient>
+    <linearGradient id="g-pink" gradientUnits="userSpaceOnUse" x1="153.8" y1="459.5" x2="116.8" y2="35.1"><stop offset="0" stop-color="#ff5298"/><stop offset="1" stop-color="#ff599d"/></linearGradient>
+    <linearGradient id="g-overlap" gradientUnits="userSpaceOnUse" x1="302.9" y1="152.2" x2="317.0" y2="428.4"><stop offset="0" stop-color="#1447E6"/><stop offset="1" stop-color="#0530D1"/></linearGradient>
+  </defs>
+  <path id="band" fill="url(#g-band)" d="M311.87 539.52A215.04 215.04 0 0 0 463.92 602.5L487.92 578.5L362.83 518.83L338.83 518.83Z"/>
+  <path id="blue" fill="url(#g-blue)" d="M468 602.5L463.92 602.5A100 100 0 0 1 393.21 573.21L166.71 346.71C145.66 325.65 133 298.79 133 268.77C133 185.71 214.49 147 289.38 147L468 147A130 130 0 0 1 598 277L598 472.5A130 130 0 0 1 468 602.5Z"/>
+  <path id="facet-violet" fill="url(#g-violet)" d="M209.35 437L311.87 539.52L338.83 518.83L257 437Z"/>
+  <path id="facet-tint" fill="url(#g-tint)" d="M338.83 518.83L443.58 438.45L258.45 438.45Z"/>
+  <path id="pink" fill="url(#g-pink)" d="M152 17.5L156.08 17.5A100 100 0 0 1 226.79 46.79L453.29 273.29C474.34 294.35 487 321.21 487 351.23C487 434.29 405.51 473 330.62 473L152 473A130 130 0 0 1 22 343L22 147.5A130 130 0 0 1 152 17.5Z"/>
+  <path id="overlap" fill="url(#g-overlap)" d="M327 147L289.38 147C214.49 147 133 185.71 133 268.77C133 298.79 145.66 325.65 166.71 346.71L293 473L330.62 473C405.51 473 487 434.29 487 351.23C487 321.21 474.34 294.35 453.29 273.29Z"/>
+</svg>

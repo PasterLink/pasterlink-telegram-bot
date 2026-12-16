@@ -1,0 +1,4 @@
+# Runtime dependencies, pinned for reproducible Docker images. Dependabot keeps them current.
+pasterlink==0.1.0
+python-telegram-bot==22.8
+cryptography==51.0.1

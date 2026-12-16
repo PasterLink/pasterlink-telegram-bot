@@ -1,0 +1,27 @@
+# Secrets: only the template is committed
+.env
+.env.*
+!.env.example
+
+# Local data (the SQLite database holds encrypted credentials)
+/data/
+*.sqlite3
+*.sqlite3-*
+*.db
+
+# Python / tooling
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+.coverage
+htmlcov/
+
+# OS
+.DS_Store
