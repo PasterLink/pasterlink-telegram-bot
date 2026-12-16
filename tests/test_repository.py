@@ -97,8 +97,9 @@ def test_readme_documents_the_idempotency_window_and_its_limits():
     section = readme[readme.index("### Retrying a failed create"):readme.index("## Backups and key loss")]
     for phrase in ("60\nseconds", "After 60 seconds the protection ends", "Edits after a failure may be ignored",
                    "Only successful results are remembered", "The key lives only in the draft",
-                   "The key doesn't lock"):
+                   "The key doesn't lock", "not a guarantee", "*sent*"):
         assert phrase in section, phrase
+    assert "is safe" not in section and "completely safe" not in section
 
 
 def test_versions_agree():

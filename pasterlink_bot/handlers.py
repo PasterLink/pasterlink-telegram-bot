@@ -62,7 +62,8 @@ CONFIRM = "confirm"
 REFS = "slug_refs"
 
 # PasterLink replays the result of a create for 60 seconds when the same Idempotency-Key
-# is sent again. The bot stops relying on it a little earlier, to allow for latency.
+# is sent again. The bot counts from the moment the first uncertain attempt was sent and
+# stops relying on the window 10 seconds early, to allow for latency and clock drift.
 IDEMPOTENCY_SAFE_SECONDS = 50
 # Failures after which the paste may exist even though no answer arrived.
 AMBIGUOUS_CREATE_ERRORS = (APITimeoutError, APIConnectionError, ServerError)
@@ -390,6 +391,7 @@ async def _draft_create(update: Update, context: Ctx) -> None:
 
     fields = PasteFields(body=draft.body, title=draft.title, password=draft.password, as_button=draft.as_button)
     user_id = update.effective_user.id
+    sent_at = _clock()
     try:
         paste = await service(context).create_paste(user_id, fields, draft.idempotency_key)
     except (PasterLinkError, ServiceError) as exc:
@@ -399,7 +401,7 @@ async def _draft_create(update: Update, context: Ctx) -> None:
         text, _ = error_screen(exc)
         if isinstance(exc, AMBIGUOUS_CREATE_ERRORS):
             if draft.ambiguous_since is None:
-                draft.ambiguous_since = _clock()
+                draft.ambiguous_since = sent_at
             text += "\n\n" + ui.IDEMPOTENCY_WINDOW_NOTE
         await show(update, ui.draft_screen(draft, note=text))
         return

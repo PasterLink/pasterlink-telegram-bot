@@ -194,27 +194,33 @@ draft. PasterLink remembers the result of a successful create for **60
 seconds**. If the same key arrives again within that time, it returns the paste
 it already created instead of making a new one.
 
-So after an unclear failure, pressing ✅ Create again within 60 seconds is safe:
-you get either the paste that was already created, or a new one if the first
-attempt never got through. The bot tells you this in the chat. Know the limits:
+So after an unclear failure, pressing ✅ Create again soon **lowers the risk** of
+a duplicate: you normally get either the paste that was already created, or a
+new one if the first attempt never got through. It is **not a guarantee**. The
+bot says so in the chat, and suggests checking 📋 My Pastes when in doubt. Know
+the limits:
 
 - **After 60 seconds the protection ends.** A retry can then create a
-  duplicate. The bot counts from the failed attempt, stops relying on the window
-  after 50 seconds to allow for network delay, and warns you once before
+  duplicate. The bot counts from the moment the first uncertain attempt was
+  *sent*, not from when it failed (which can be up to 15 seconds later). It
+  stops relying on the window after 50 seconds, and warns you once before
   sending. Check 📋 My Pastes, and press Create again only if the paste isn't
   there.
+- **Only successful results are remembered.** The window starts when PasterLink
+  finishes the first request. If that request is still running when the retry
+  arrives, or failed partway through, PasterLink has nothing to return yet, and
+  the retry may be handled as a new paste.
+- **The key doesn't lock.** Two requests with the same key at the same moment
+  could both create a paste. The bot never sends two at once for the same user,
+  but a slow first request can still be running on PasterLink's side when you
+  retry.
 - **Edits after a failure may be ignored.** If the first attempt did create the
   paste, a retry returns that paste as it was first sent, without your later
   changes to the title, password, settings or content. Edit the paste afterwards
   instead.
-- **Only successful results are remembered.** If the first attempt really
-  failed on PasterLink's side, the retry simply creates the paste once.
 - **The key lives only in the draft.** Cancelling the draft, starting a new
   one, or restarting the bot discards it. Sending the same text again later is a
   new paste with a new key, so check 📋 My Pastes first.
-- **The key doesn't lock.** Two requests with the same key at the same moment
-  could both create a paste. The bot prevents this by handling one action per
-  user at a time and ignoring repeated presses.
 
 ## Backups and key loss
 

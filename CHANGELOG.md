@@ -17,7 +17,8 @@ All notable changes to this project are documented here. The format is based on
   (`ALLOW_ALL_TELEGRAM_USERS=true`).
 - Paste creation is never retried automatically after an ambiguous failure.
   Retrying is left to the user and reuses the same idempotency key. The bot
-  explains PasterLink's 60-second idempotency window and warns before a retry
-  that falls outside it.
+  explains PasterLink's 60-second idempotency window and its limits, counts it
+  from when the first uncertain attempt was sent, and warns before a retry that
+  falls outside it.
 - Docker image running as a non-root user, with a health check, plus an example
   `docker-compose.yml`.

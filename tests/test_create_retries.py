@@ -140,10 +140,13 @@ def test_client_allows_at_most_one_retry():
     assert client.max_retries == 1
 
 
-async def test_failure_message_explains_the_60_second_window(user):
+async def test_failure_message_explains_the_window_without_promising_safety(user):
     FlakyApi.mode = "503"
     await press_create(user)
-    assert "within 60 seconds" in user.last_text and "My Pastes" in user.last_text
+    text = user.last_text
+    assert "within a minute" in text and "can't rule it out" in text and "My Pastes" in text
+    for promise in ("safe", "guarantee", "no duplicate", "never"):
+        assert promise not in text.lower(), promise
 
 
 async def test_non_ambiguous_failures_do_not_mention_the_window(storage, mock_url, reset, sleeps):
@@ -170,7 +173,7 @@ async def test_retry_after_the_window_warns_once_before_sending(user, monkeypatc
     now[0] += handlers.IDEMPOTENCY_SAFE_SECONDS + 1
     await user.press(ui.DRAFT_CREATE)
     assert len(FlakyApi.requests) == 1, "nothing is sent with the warning"
-    assert "More than a minute has passed" in user.last_text and "My Pastes" in user.last_text
+    assert "About a minute has passed" in user.last_text and "My Pastes" in user.last_text
 
     await user.press(ui.DRAFT_CREATE)  # the user checked and chose to go ahead
     assert len(FlakyApi.requests) == 2
@@ -186,7 +189,7 @@ async def test_retry_within_the_window_is_sent_without_a_warning(user, monkeypat
     await press_create(user)
     now[0] += handlers.IDEMPOTENCY_SAFE_SECONDS - 1
     await user.press(ui.DRAFT_CREATE)
-    assert len(FlakyApi.requests) == 2 and "More than a minute" not in user.all_text()
+    assert len(FlakyApi.requests) == 2 and "About a minute" not in user.all_text()
 
 
 
@@ -201,4 +204,27 @@ async def test_window_is_measured_from_the_first_ambiguous_failure(user, monkeyp
     await user.press(ui.DRAFT_CREATE)  # second failure must not restart the clock
     now[0] += 30
     await user.press(ui.DRAFT_CREATE)
-    assert len(FlakyApi.requests) == 2 and "More than a minute has passed" in user.last_text
+    assert len(FlakyApi.requests) == 2 and "About a minute has passed" in user.last_text
+
+
+async def test_window_starts_when_the_request_was_sent_not_when_it_failed(user, monkeypatch):
+    from pasterlink import APITimeoutError
+
+    from pasterlink_bot import handlers
+    from pasterlink_bot.api import Api
+
+    now = [1000.0]
+    monkeypatch.setattr(handlers, "_clock", lambda: now[0])
+
+    async def slow_timeout(self, *args, **kwargs):
+        now[0] += 15  # the request hangs until the 15-second timeout
+        raise APITimeoutError("Request timed out.")
+
+    monkeypatch.setattr(Api, "create_paste", slow_timeout)
+    await press_create(user)
+    assert "can't rule it out" in user.last_text
+
+    # 36 s after the failure, but 51 s after the request was sent: already outside the safe window.
+    now[0] += 36
+    await user.press(ui.DRAFT_CREATE)
+    assert "About a minute has passed" in user.last_text
