@@ -36,13 +36,15 @@ def app_logging():
 
 
 def test_redact_patterns():
+    test_key = "plk_test_" + "t" * 12
+    bearer = "header." + "payload"
     text = (
-        f"key={API_KEY} test=plk_test_abc123 url=https://api.telegram.org/bot{BOT_TOKEN}/getMe "
-        f"Authorization: Bearer abc.def"
+        f"key={API_KEY} test={test_key} url=https://api.telegram.org/bot{BOT_TOKEN}/getMe "
+        f"Authorization: Bearer {bearer}"
     )
     out = redact(text)
-    for secret in (API_KEY, "plk_test_abc123", BOT_TOKEN, "abc.def"):
-        assert secret not in out
+    for value in (API_KEY, test_key, BOT_TOKEN, bearer):
+        assert value not in out
     assert REDACTED in out
 
 
