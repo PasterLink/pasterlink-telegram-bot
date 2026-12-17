@@ -24,7 +24,8 @@ Please don't:
 ## Running your own copy of this bot
 
 If you host this bot, give it your own name and username in @BotFather, and do
-not present it as the official PasterLink bot (@PasterLink_bot). Names such as
+not present it as an official PasterLink bot (@PasterLinkBot, or its earlier
+username @PasterLink_bot). Names such as
 "PasterLink", "PasterLink Bot" or "Official PasterLink" are reserved. A
 description such as "Personal paste bot (works with PasterLink)" is fine. Do not
 use the PasterLink logo as your bot's profile picture.

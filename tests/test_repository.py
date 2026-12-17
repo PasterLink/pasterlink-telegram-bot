@@ -81,13 +81,18 @@ def test_license_and_brand():
     license_text = (ROOT / "LICENSE").read_text()
     assert license_text.startswith("MIT License") and "Copyright (c) 2026 PasterLink LLC" in license_text
     brand = (ROOT / "BRAND.md").read_text()
-    assert "reserves all rights" in brand and "@PasterLink_bot" in brand
+    assert "reserves all rights" in brand
+    # Both official usernames are protected: the primary one and the earlier one.
+    assert "@PasterLinkBot" in brand and "@PasterLink_bot" in brand
     assert (ROOT / "assets" / "brand" / "pasterlink-logo.svg").read_text().lstrip().startswith("<svg")
 
 
 def test_readme_is_honest_about_scope():
     readme = (ROOT / "README.md").read_text()
     assert "not the official PasterLink bot" in readme
+    # The primary official bot is linked first; the earlier username stays documented.
+    assert "https://t.me/PasterLinkBot" in readme and "https://t.me/PasterLink_bot" in readme
+    assert readme.index("@PasterLinkBot") < readme.index("@PasterLink_bot")
     assert "1,000 total" in readme and "Creator Mode" in readme
     assert "https://pasterlink.com/support" in (ROOT / "SECURITY.md").read_text()
 

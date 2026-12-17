@@ -124,7 +124,8 @@ def help_screen() -> Screen:
     text = (
         "<b>Help</b>\n\n"
         "This is a <b>self-hosted</b> PasterLink bot, run by its owner with the open-source "
-        "pasterlink-telegram-bot project. It is not the official @PasterLink_bot.\n\n"
+        "pasterlink-telegram-bot project. It is not an official PasterLink bot "
+        "(@PasterLinkBot or @PasterLink_bot).\n\n"
         "<b>Connect</b>: create an API key on PasterLink under Creator Dashboard → API Keys and send it "
         f"here. {CREATOR_MODE_NOTE}\n\n"
         "Then create, list, edit and delete the pastes in your account. "

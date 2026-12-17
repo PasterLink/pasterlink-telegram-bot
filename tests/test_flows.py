@@ -57,7 +57,7 @@ async def test_start_when_connected_shows_paste_actions(user_a):
 
 async def test_help_distinguishes_from_the_official_bot(user_a):
     await user_a.help()
-    assert "not the official @PasterLink_bot" in user_a.last_text
+    assert "not an official PasterLink bot (@PasterLinkBot or @PasterLink_bot)" in user_a.last_text
     assert "1,000 total views" in user_a.last_text
 
 

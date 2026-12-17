@@ -16,9 +16,10 @@
 
 > [!IMPORTANT]
 > **This is not the official PasterLink bot.** The official bot is
-> [@PasterLink_bot](https://t.me/PasterLink_bot), run by PasterLink. This
-> repository is open-source code that **you** run on your own server, with your
-> own Telegram bot. Whoever hosts a copy is responsible for it.
+> [@PasterLinkBot](https://t.me/PasterLinkBot), run by PasterLink. Its earlier
+> username [@PasterLink_bot](https://t.me/PasterLink_bot) is also official and
+> still works. This repository is open-source code that **you** run on your own
+> server, with your own Telegram bot. Whoever hosts a copy is responsible for it.
 
 ## What it does
 
@@ -47,7 +48,7 @@ pasterlink.com.
 Until then, PasterLink refuses API keys from your account, and this bot can't
 connect it. It tells you so instead of storing the key. In the meantime, use
 [pasterlink.com](https://pasterlink.com) or the official
-[@PasterLink_bot](https://t.me/PasterLink_bot).
+[@PasterLinkBot](https://t.me/PasterLinkBot).
 
 To run the bot you also need:
 
